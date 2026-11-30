@@ -1,0 +1,22 @@
+# Secrets — le token Discord et l'URI Mongo vivent ici.
+# NE JAMAIS retirer cette ligne : un token committé une fois reste dans
+# l'historique même après suppression du fichier, et doit être régénéré.
+.env
+.env.*
+!.env.example
+
+node_modules/
+
+# Journaux et diagnostics
+*.log
+npm-debug.log*
+
+# Systèmes de fichiers
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Éditeurs
+.vscode/
+.idea/
+*.swp
