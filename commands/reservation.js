@@ -14,6 +14,7 @@ const Reservation = require('../models/Reservation');
 
 const { estMJ } = require('../utils/permissions');
 const { normaliserNom, trouverParNom } = require('../utils/recherche');
+const { analyserUrlImage } = require('../utils/urlSure');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -102,10 +103,11 @@ async handleModal(interaction) {
   const faceclaim = normaliserNom(interaction.fields.getTextInputValue('faceclaim'));
   const image = interaction.fields.getTextInputValue('image').trim();
 
-  // Validation image
-  if (!image.startsWith('http')) {
+  // Validation image : HTTPS uniquement, vers une adresse publique (anti-SSRF,
+  // voir utils/urlSure.js).
+  if (!analyserUrlImage(image)) {
     return interaction.reply({
-      content: '❌ Merci de fournir un lien d\'image valide (commençant par http).',
+      content: '❌ Merci de fournir un lien d\'image valide (commençant par https://).',
       flags: 64
     });
   }
@@ -321,9 +323,9 @@ async handleModifierModal(interaction) {
   const faceclaim = normaliserNom(interaction.fields.getTextInputValue('faceclaim'));
   const image = interaction.fields.getTextInputValue('image').trim();
 
-  if (!image.startsWith('http')) {
+  if (!analyserUrlImage(image)) {
     return interaction.reply({
-      content: '❌ Merci de fournir un lien d\'image valide (commençant par http).',
+      content: '❌ Merci de fournir un lien d\'image valide (commençant par https://).',
       flags: 64
     });
   }

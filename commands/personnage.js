@@ -30,6 +30,8 @@ const jet = require('./jet');
 const duel = require('./duel');
 
 const { estMJ } = require('../utils/permissions');
+const { lireEntier } = require('../utils/saisie');
+const { analyserUrlImage } = require('../utils/urlSure');
 const {
   getPersonnageActif,
   getPersonnages,
@@ -321,8 +323,8 @@ async function handleMJModifier(interaction) {
   if ([nouvelleAffiliation, nom, age, metier, faceclaim, image, lienFiche].every(v => v === null)) {
     return interaction.reply({ content: '❌ Fournissez au moins un champ à modifier.', flags: 64 });
   }
-  if (image !== null && !image.startsWith('http')) {
-    return interaction.reply({ content: "❌ Le lien d'image doit commencer par http.", flags: 64 });
+  if (image !== null && !analyserUrlImage(image.trim())) {
+    return interaction.reply({ content: "❌ Le lien d'image doit commencer par https:// et viser une adresse publique.", flags: 64 });
   }
   if (lienFiche !== null && !lienFiche.startsWith('http')) {
     return interaction.reply({ content: '❌ Le lien de fiche doit commencer par http.', flags: 64 });
@@ -892,7 +894,7 @@ module.exports = {
   async handleJetModalSubmit(interaction) {
     const stat = interaction.customId.replace('personnage_jetmodal_', '');
     const brut = interaction.fields.getTextInputValue('difficulte').trim();
-    const difficulte = brut === '' ? null : parseInt(brut, 10);
+    const difficulte = brut === '' ? null : lireEntier(brut, { negatif: true });
 
     if (brut !== '' && Number.isNaN(difficulte)) {
       return interaction.reply({ content: '❌ La difficulté doit être un nombre entier (ou vide).', flags: 64 });
@@ -972,7 +974,7 @@ module.exports = {
   async handleTransfererModalSubmit(interaction) {
     const destinatairePersonnageId = interaction.customId.replace('personnage_transferermodal_', '');
     const brut = interaction.fields.getTextInputValue('montant').trim();
-    const montant = parseInt(brut, 10);
+    const montant = lireEntier(brut);
 
     if (Number.isNaN(montant) || montant <= 0) {
       return interaction.reply({ content: '❌ Le montant doit être un nombre entier positif.', flags: 64 });

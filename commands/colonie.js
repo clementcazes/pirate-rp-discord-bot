@@ -24,6 +24,7 @@ const echangeNaval = require('./echangenaval');
 const { estMJ } = require('../utils/permissions');
 const { trouverParNom } = require('../utils/recherche');
 const { getPersonnageActif, resoudrePersonnage, debiterOr } = require('../utils/personnages');
+const { lireEntier } = require('../utils/saisie');
 
 function libelleGouverneur(gouverneurId) {
   return gouverneurId ? `<@${gouverneurId}>` : '*Vacant (aucun gouverneur)*';
@@ -727,7 +728,7 @@ module.exports = {
 
   async handleRessourcesMJModalSubmit(interaction) {
     const [, colonieId, choix] = interaction.customId.split('|');
-    const quantite = parseInt(interaction.fields.getTextInputValue('quantite').trim(), 10);
+    const quantite = lireEntier(interaction.fields.getTextInputValue('quantite').trim(), { negatif: true });
 
     if (Number.isNaN(quantite) || quantite === 0) {
       return interaction.reply({ content: '❌ La quantité doit être un entier non nul.', flags: 64 });

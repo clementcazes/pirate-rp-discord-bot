@@ -7,6 +7,7 @@
 // changement de template implique de les re-mesurer).
 const path = require('path');
 const { createCanvas, loadImage } = require('@napi-rs/canvas');
+const { telechargerImageSure } = require('./urlSure');
 
 const CHEMIN_TEMPLATE = path.join(__dirname, '..', 'Template Personnage.png');
 // Chargée une seule fois : l'image de fond est statique, inutile de la relire
@@ -149,9 +150,10 @@ function remplirPip(ctx, cx, cy) {
 // parfaitement affichable avec la silhouette de repli.
 async function chargerPortrait(url) {
   try {
-    const reponse = await fetch(url, { signal: AbortSignal.timeout(5000) });
-    if (!reponse.ok) return null;
-    const buffer = Buffer.from(await reponse.arrayBuffer());
+    // Téléchargement protégé contre la SSRF : HTTPS, adresses publiques
+    // uniquement, redirections revérifiées, taille limitée (utils/urlSure.js).
+    const buffer = await telechargerImageSure(url);
+    if (!buffer) return null;
     return await loadImage(buffer);
   } catch {
     return null;

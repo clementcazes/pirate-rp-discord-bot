@@ -26,8 +26,28 @@ Discord bot that runs a French-language pirate roleplay server set in 1717. Play
 
 - **Secrets out of the code**: the Discord token and MongoDB URI are loaded from a `.env` file, which is excluded by `.gitignore`. `.env.example` lists every variable with empty values.
 - **Role checks by ID, not by name**: game-master permissions check the role ID from `.env` (`utils/permissions.js`). A renamed role, or a new role created with the same name, cannot bypass or break the checks. Outside a server (direct messages), nobody is treated as a game master.
-- **Captcha on join**: new members must enter a 6-character code in a private channel within 3 minutes, or they are removed. Pending verifications are stored in MongoDB and restored after a restart.
-- **Bounded inputs**: numeric and text options of slash commands have min/max limits set in their definitions.
+- **Captcha on join**: new members must enter a 6-character code in a private channel within 3 minutes and 5 attempts, or they are removed. Pending verifications are stored in MongoDB and restored after a restart.
+- **Bounded inputs**: numeric and text options of slash commands have min/max limits, and numbers typed in forms are parsed strictly.
+
+## Security review
+
+In November 2026 I ran a security review of this repository (static review of the code and an audit of the dependencies), then fixed the main findings.
+
+| Finding | Severity | Status |
+| --- | --- | --- |
+| **SSRF**: character portrait URLs were downloaded by the bot with only a `startsWith('http')` check, so a player could make the server request internal addresses | Medium | **Fixed**: HTTPS only, every resolved address must be public, redirects re-checked, 5 MB size limit, image content type required (`utils/urlSure.js`) |
+| **Race condition** on naval trades: two simultaneous clicks on "accept" could both pass the status check and apply the trade twice (double payment) | Medium | **Fixed**: the trade is claimed atomically (`findOneAndDelete` on the pending status) before any change |
+| **Permissive number parsing**: `parseInt` accepted inputs like `12xyz` as 12 in forms | Low | **Fixed**: strict integer parsing for every numeric form field (`utils/saisie.js`) |
+| **Captcha** used `Math.random` and allowed unlimited attempts | Low | **Fixed**: `crypto.randomInt` and a 5-attempt limit |
+| **Vulnerable dependencies** (`mongoose`, `undici` via `discord.js`), including one critical advisory | Critical | **Fixed**: updated within the same major versions, `npm audit` reports 0 vulnerabilities |
+
+Tests for these fixes are in `tests/securite.test.js`.
+
+### Known limitations
+
+- **Market sales** have the same kind of race condition as trades (two simultaneous sales of the same cargo); not fixed yet.
+- **Rank selection** in the character review flow does not re-check the reviewer's role when the menu is submitted (low risk: the role must be removed while the menu is open).
+- **DNS rebinding**: the URL check resolves the host name before the download, and a malicious domain could change its address in between. Low risk for this bot.
 
 ## Project structure
 

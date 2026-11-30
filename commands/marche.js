@@ -28,6 +28,7 @@ const { listeRessources, infoRessource, prixRachat, regenererPrix } = require('.
 const { estMJ } = require('../utils/permissions');
 const { trouverParNom } = require('../utils/recherche');
 const { getPersonnageActif, getPersonnageProprietaire, filtreNaviresDe, crediterOr, debiterOr } = require('../utils/personnages');
+const { lireEntier } = require('../utils/saisie');
 
 const MAX_LONGUEUR_NOM_MARCHE = 60;
 const CHOIX_RESSOURCES = listeRessources().map(r => ({ name: `${r.emoji} ${r.label}`, value: r.cle }));
@@ -336,7 +337,7 @@ async function handleAcheterNavireSelect(interaction) {
 
 async function handleAcheterQteModal(interaction) {
   const [, marcheId, ressource, navireId] = interaction.customId.split('|');
-  const quantite = parseInt(interaction.fields.getTextInputValue('quantite').trim(), 10);
+  const quantite = lireEntier(interaction.fields.getTextInputValue('quantite').trim());
   if (!Number.isInteger(quantite) || quantite <= 0) {
     return interaction.reply({ content: '❌ Quantité invalide (entier positif attendu).', flags: 64 });
   }
@@ -475,7 +476,7 @@ async function handleVendreRessourceSelect(interaction) {
 
 async function handleVendreQteModal(interaction) {
   const [, marcheId, ressource, navireId] = interaction.customId.split('|');
-  const quantite = parseInt(interaction.fields.getTextInputValue('quantite').trim(), 10);
+  const quantite = lireEntier(interaction.fields.getTextInputValue('quantite').trim());
   if (!Number.isInteger(quantite) || quantite <= 0) {
     return interaction.reply({ content: '❌ Quantité invalide (entier positif attendu).', flags: 64 });
   }

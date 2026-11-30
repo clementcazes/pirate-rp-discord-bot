@@ -44,6 +44,7 @@ const { genererCarteBataille } = require('../utils/carteBatailleTerrestre');
 const deploiement = require('../utils/deploiement');
 const { estMJ } = require('../utils/permissions');
 const { getPersonnageActif, filtreNaviresDe } = require('../utils/personnages');
+const { lireEntier } = require('../utils/saisie');
 
 const DUREE_EXPIRATION_ATTENTE_MS = 10 * 60 * 1000;
 const MAX_CAMPS = 4;
@@ -633,14 +634,14 @@ const IDS_CHAMPS_CANONS = { quatre: 'canonsQuatre', douze: 'canonsDouze', vingtQ
 // sur le même vivier d'hommes du navire — d'où la vérification combinée.
 function validerDebarquement(interaction, navire, bataille) {
   const brutMen = interaction.fields.getTextInputValue('effectif').trim();
-  const effectif = brutMen === '' ? 0 : parseInt(brutMen, 10);
+  const effectif = brutMen === '' ? 0 : lireEntier(brutMen);
   if (Number.isNaN(effectif) || effectif < 0) return { ok: false, message: "❌ L'infanterie doit être un entier positif ou nul." };
 
   const dispo = canonsDebarquables(navire, bataille);
   const canons = {};
   for (const cal of navires.CALIBRES) {
     const brut = interaction.fields.getTextInputValue(IDS_CHAMPS_CANONS[cal]).trim();
-    const val = brut === '' ? 0 : parseInt(brut, 10);
+    const val = brut === '' ? 0 : lireEntier(brut);
     if (Number.isNaN(val) || val < 0) return { ok: false, message: `❌ Les canons ${LABELS_CANONS[cal]} : entier positif ou nul.` };
     if (val > dispo[cal]) return { ok: false, message: `❌ **${navire.nom}** n'a que **${dispo[cal]}** canon(s) ${LABELS_CANONS[cal]} disponible(s).` };
     canons[cal] = val;
@@ -1842,7 +1843,7 @@ async function handleScinderModalSubmit(interaction) {
   const g = groupeDuJoueur(bataille, grpId, interaction.user.id, estMJ(interaction));
   if (!g) return interaction.reply({ content: '❌ Groupe introuvable.', flags: 64 });
 
-  const nb = parseInt(interaction.fields.getTextInputValue('effectif').trim(), 10);
+  const nb = lireEntier(interaction.fields.getTextInputValue('effectif').trim());
   const total = effectifGroupe(g);
   if (Number.isNaN(nb) || nb < 1 || nb >= total) {
     return interaction.reply({ content: `❌ Indiquez un entier entre 1 et ${total - 1}.`, flags: 64 });

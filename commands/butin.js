@@ -25,6 +25,7 @@ const grades = require('../config/grades');
 
 const { estMJ } = require('../utils/permissions');
 const { getPersonnageProprietaire, appliquerDeltaOr, crediterOr } = require('../utils/personnages');
+const { lireEntier } = require('../utils/saisie');
 
 function partsDe(personnage) {
   const gradeInfo = grades.getGradeInfo(personnage.affiliation, personnage.grade.palier);
@@ -70,7 +71,7 @@ async function handleDistribuerButton(interaction) {
 
 async function handleDistribuerModalSubmit(interaction) {
   const navireId = interaction.customId.replace('butin_distribuermodal_', '');
-  const montant = parseInt(interaction.fields.getTextInputValue('montant').trim(), 10);
+  const montant = lireEntier(interaction.fields.getTextInputValue('montant').trim());
 
   if (Number.isNaN(montant) || montant <= 0) {
     return interaction.reply({ content: '❌ Le montant doit être un entier positif.', flags: 64 });

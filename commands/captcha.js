@@ -1,13 +1,17 @@
 const { EmbedBuilder } = require('discord.js');
+const crypto = require('node:crypto');
 const CaptchaVerification = require('../models/CaptchaVerification');
 
 const DUREE_VERIFICATION_MS = 3 * 60 * 1000;
+// Au-delà, le membre est expulsé comme à l'expiration (limite les essais au hasard).
+const ESSAIS_MAX = 5;
 
 function generateCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let code = '';
   for (let i = 0; i < 6; i++) {
-    code += chars[Math.floor(Math.random() * chars.length)];
+    // crypto.randomInt : générateur cryptographique, contrairement à Math.random.
+    code += chars[crypto.randomInt(chars.length)];
   }
   return code;
 }
@@ -151,7 +155,15 @@ async function handleVerifyMessage(message) {
       console.error('Erreur validation captcha :', err);
     }
   } else {
-    await message.channel.send('❌ Code incorrect. Réessaie.');
+    verification.essais = (verification.essais || 0) + 1;
+    if (verification.essais >= ESSAIS_MAX) {
+      // Même traitement qu'une expiration : expulsion et suppression du salon.
+      clearTimeout(verification.timeout);
+      verification.timeout = armerExpiration(message.client, message.author.id, 0);
+      await message.channel.send('❌ Trop d\'essais incorrects.');
+      return;
+    }
+    await message.channel.send(`❌ Code incorrect. Réessaie (${ESSAIS_MAX - verification.essais} essai(s) restant(s)).`);
   }
 }
 

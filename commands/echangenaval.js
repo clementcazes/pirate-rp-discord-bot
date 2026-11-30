@@ -40,6 +40,7 @@ const navires = require('../utils/navires');
 const { estMJ } = require('../utils/permissions');
 const { trouverParNom } = require('../utils/recherche');
 const { getPersonnageProprietaire, resoudrePersonnage, crediterOr, debiterOr } = require('../utils/personnages');
+const { lireEntier } = require('../utils/saisie');
 
 const DUREE_EXPIRATION_ATTENTE_MS = 10 * 60 * 1000;
 
@@ -466,7 +467,7 @@ async function handleEchangePanierSelect(interaction) {
 // handleEnvoyerButton (proposition) puis handleAccepterButton (application).
 async function handleEchangePanierQteModalSubmit(interaction) {
   const [, echangeId, sens, ressource] = interaction.customId.split('|');
-  const quantite = parseInt(interaction.fields.getTextInputValue('quantite').trim(), 10);
+  const quantite = lireEntier(interaction.fields.getTextInputValue('quantite').trim());
   if (!Number.isInteger(quantite) || quantite <= 0) {
     return interaction.reply({ content: '❌ Quantité invalide (entier positif attendu).', flags: 64 });
   }
@@ -682,6 +683,17 @@ async function handleAccepterButton(interaction) {
   const autrePartieAttendue = echange.proposeParId === navireA.capitaineId ? partieB.responsableId : navireA.capitaineId;
   if (interaction.user.id !== autrePartieAttendue && !estMJ(interaction)) {
     return interaction.reply({ content: "❌ Seule l'autre partie de l'échange (ou un MJ) peut accepter.", flags: 64 });
+  }
+
+  // Réclamation ATOMIQUE de l'échange avant toute modification : la vérification
+  // "statut === 'attente'" plus haut ne suffit pas, deux clics traités en même
+  // temps pouvaient tous deux la passer et appliquer le panier deux fois
+  // (Pistoles versées en double). findOneAndDelete conditionnel : un seul des
+  // deux clics obtient le document, l'autre reçoit null. Toutes les branches
+  // qui suivent supprimaient de toute façon l'échange (annulé ou effectué).
+  const reclame = await EchangeNaval.findOneAndDelete({ _id: echange._id, statut: 'attente' });
+  if (!reclame) {
+    return interaction.reply({ content: '❌ Cette proposition a déjà été traitée.', flags: 64 });
   }
 
   // Pistoles : on charge les bourses des deux côtés et on refuse d'emblée si

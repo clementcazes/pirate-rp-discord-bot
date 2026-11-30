@@ -53,6 +53,7 @@ const { jeterPertes } = require('../utils/combatEffectifs');
 
 const { estMJ } = require('../utils/permissions');
 const { getPersonnageActif, filtreNaviresDe } = require('../utils/personnages');
+const { lireEntier } = require('../utils/saisie');
 
 // Un rassemblement non démarré au-delà de ce délai n'empêche plus un nouvel
 // engagement (même principe que /duel).
@@ -3304,7 +3305,7 @@ async function handleAbordagePillerRessourceSelect(interaction) {
 // handleAbordagePanierValiderButton pour l'application effective.
 async function handleAbordagePillerQteModalSubmit(interaction) {
   const [, battleId, direction, type, cle] = interaction.customId.split('|');
-  const quantite = parseInt(interaction.fields.getTextInputValue('quantite').trim(), 10);
+  const quantite = lireEntier(interaction.fields.getTextInputValue('quantite').trim());
   if (!Number.isInteger(quantite) || quantite <= 0) {
     return interaction.reply({ content: '❌ Quantité invalide (entier positif attendu).', flags: 64 });
   }

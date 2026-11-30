@@ -42,6 +42,7 @@ const equipage = require('./equipage');
 
 const { estMJ } = require('../utils/permissions');
 const { trouverParNom } = require('../utils/recherche');
+const { lireEntier } = require('../utils/saisie');
 const {
   getPersonnageActif,
   getPersonnageProprietaire,
@@ -660,7 +661,7 @@ async function handleArmerCalibreSelect(interaction) {
 async function handleArmerModalSubmit(interaction) {
   const [, navireId, calibre] = interaction.customId.split('|');
   const brut = interaction.fields.getTextInputValue('quantite').trim();
-  const quantite = parseInt(brut, 10);
+  const quantite = lireEntier(brut, { negatif: true });
 
   if (Number.isNaN(quantite) || quantite === 0) {
     return interaction.reply({ content: '❌ La quantité doit être un entier non nul (négatif pour retirer des canons).', flags: 64 });
@@ -1396,7 +1397,7 @@ async function handleRecruterColonieSelect(interaction) {
 
 async function handleRecruterModalSubmit(interaction) {
   const [, navireId, type, id] = interaction.customId.split('|');
-  const quantite = parseInt(interaction.fields.getTextInputValue('quantite').trim(), 10);
+  const quantite = lireEntier(interaction.fields.getTextInputValue('quantite').trim());
 
   if (!Number.isInteger(quantite) || quantite <= 0) {
     return interaction.reply({ content: '❌ Le nombre de recrues doit être un entier positif.', flags: 64 });
@@ -1698,7 +1699,7 @@ async function handleEditMJSelect(interaction) {
 
 async function handleEditMJModalSubmit(interaction) {
   const [, navireId, categorie] = interaction.customId.split('|');
-  const quantite = parseInt(interaction.fields.getTextInputValue('quantite').trim(), 10);
+  const quantite = lireEntier(interaction.fields.getTextInputValue('quantite').trim(), { negatif: true });
 
   if (Number.isNaN(quantite) || quantite === 0) {
     return interaction.reply({ content: '❌ La quantité doit être un entier non nul.', flags: 64 });
